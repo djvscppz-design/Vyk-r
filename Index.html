@@ -1,0 +1,117 @@
+import random
+import time
+
+print("=== CLASH ROYALE: Textová verze ===")
+print("Cíl: Zničit soupeřovy věže! Spravuj elixir chytře.\n")
+
+class Tower:
+    def __init__(self, name, hp=2000):
+        self.name = name
+        self.hp = hp
+
+class Card:
+    def __init__(self, name, elixir_cost, damage, target="tower"):
+        self.name = name
+        self.elixir_cost = elixir_cost
+        self.damage = damage
+        self.target = target
+
+# Základní karty (zjednodušené)
+cards = [
+    Card("Rytíř", 3, 150),
+    Card("Lučištníci", 3, 80),
+    Card("Obří", 5, 300),
+    Card("Ohnivá koule", 4, 200, target="tower"),
+    Card("Goblini", 2, 100),
+    Card("Hog Rider", 4, 250, target="tower"),
+    Card("Mušketýrka", 4, 120),
+    Card("Mini PEKKA", 4, 220)
+]
+
+class Player:
+    def __init__(self, name):
+        self.name = name
+        self.elixir = 5
+        self.max_elixir = 10
+        self.towers = [Tower("Královská věž", 3000), Tower("Levá korunová", 2000), Tower("Pravá korunová", 2000)]
+        self.deck = random.sample(cards, 8)
+        self.hand = random.sample(self.deck, 4)
+
+    def regenerate_elixir(self):
+        self.elixir = min(self.elixir + 1, self.max_elixir)
+
+    def show_status(self):
+        print(f"\n{self.name} - Věže:")
+        for t in self.towers:
+            print(f"  {t.name}: {t.hp} HP")
+        print(f"Elixir: {self.elixir}/{self.max_elixir}")
+
+def ai_turn(ai, player):
+    print(f"\n--- Tah soupeře ({ai.name}) ---")
+    ai.regenerate_elixir()
+    if ai.elixir >= 3 and random.random() > 0.3:
+        card = random.choice(ai.hand)
+        if ai.elixir >= card.elixir_cost:
+            dmg = card.damage
+            target = random.choice(player.towers)
+            target.hp -= dmg
+            ai.elixir -= card.elixir_cost
+            print(f"Soupeř nasadil {card.name}! Způsobil {dmg} poškození věži {target.name}.")
+            if target.hp <= 0:
+                print(f"{target.name} zničena!")
+                player.towers.remove(target)
+    else:
+        print(f"Soupeř čeká...")
+
+def main():
+    player = Player("Ty")
+    ai = Player("Soupeř")
+
+    print("Bitva začíná! Jdeš první.\n")
+
+    turn = 0
+    while len(player.towers) > 0 and len(ai.towers) > 0 and turn < 60:
+        turn += 1
+        print(f"\n=== Tah {turn} ===")
+        
+        player.show_status()
+        ai.show_status()
+        
+        player.regenerate_elixir()
+        
+        print("\nTvoje karty v ruce:")
+        for i, card in enumerate(player.hand):
+            print(f"{i+1}. {card.name} ({card.elixir_cost} elixir) - {card.damage} dmg")
+        
+        choice = input("\nVyber kartu (1-4) nebo napiš 'pass': ").strip().lower()
+        if choice == 'pass':
+            print("Přeskočil jsi tah.")
+        else:
+            try:
+                idx = int(choice) - 1
+                card = player.hand[idx]
+                if player.elixir >= card.elixir_cost:
+                    player.elixir -= card.elixir_cost
+                    target = random.choice(ai.towers)
+                    target.hp -= card.damage
+                    print(f"Nasadil jsi {card.name}! Způsobil {card.damage} poškození věži {target.name}.")
+                    if target.hp <= 0:
+                        print(f"{target.name} zničena!")
+                        ai.towers.remove(target)
+                else:
+                    print("Nedostatek elixiru!")
+            except:
+                print("Neplatný výběr, přeskakuješ tah.")
+        
+        ai_turn(ai, player)
+        time.sleep(0.8)
+    
+    if len(ai.towers) == 0:
+        print("\n🎉 VYHRÁL JSI! Zničil jsi všechny soupeřovy věže!")
+    elif len(player.towers) == 0:
+        print("\n💀 Prohrál jsi... Soupeř zničil tvé věže.")
+    else:
+        print("\nBitva skončila remízou (časový limit).")
+
+if __name__ == "__main__":
+    main()
